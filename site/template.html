@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>{{headline}}: {{subtitle}} | {{author}}</title>
+  <meta name="description" lang="en" content="{{description}}">
+  <meta name="author" content="{{author}}">
+  <meta property="og:title" content="{{headline}}: {{subtitle}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:type" content="article">
+
+  <link rel="stylesheet" href="site/main.css">
+  <link rel="stylesheet" href="site/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="site/blog.css">
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <style>
+{{highlighting_css}}
+  </style>
+
+  <script defer src="site/vendor/katex/katex.min.js"></script>
+</head>
+
+
+<body>
+
+<header class="site-header">
+  <div class="wrapper">
+    <nav class="site-nav">
+      <div class="trigger">
+        <a class="page-link" href="https://edapinenut.github.io/"><b>Home</b></a>
+        <a class="page-link" href="https://edapinenut.github.io/#blogs"><b>Blogs</b></a>
+        <a class="page-link" href="#contents"><b>Contents</b></a>
+        <a class="page-link" href="#appendix"><b>Appendix</b></a>
+        <a class="page-link" href="#references"><b>References</b></a>
+        <a class="page-link" href="{{repo}}"><b>Code</b></a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div id="profile-cover" class="cover shallow-bg img-responsive">
+  <div id="post-card" class="profile-wrapper wrapper-light">
+    <div id="post-heading">
+      <div id="post-title">{{headline}}</div>
+      <div id="post-subtitle">{{subtitle}}</div>
+      <div id="post-meta">{{byline}}, {{date}}</div>
+    </div>
+  </div>
+</div>
+
+<div class="page-content">
+<div class="wrapper">
+
+{{body}}
+
+</div>
+</div>
+
+<footer class="site-footer">
+  <div class="wrapper">
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li>Personal Email:</li>
+          <li><a href="mailto:">linhaitao[at]westlake.edu.cn</a></li>
+          <li><a href="mailto:">lbirdtao[at]gmail.com</a></li>
+        </ul>
+      </div>
+      <div class="footer-col footer-col-2">
+        <a href="https://scholar.google.com/citations?user=o5A23qIAAAAJ&hl=en" class="icon-button github">
+          <i class="ai ai-google-scholar-square icon-github"></i><span></span>
+        </a>
+        <a href="https://github.com/edapinenut" class="icon-button github">
+          <i class="fa fa-github icon-github"></i><span></span>
+        </a>
+      </div>
+      <div class="footer-col footer-col-3">
+        <a href="https://edapinenut.github.io/">&larr; Back to the homepage</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div class="back-to-top">Top</div>
+<script>
+  // Simple local HTTP servers may ignore Range and leave the native timeline
+  // unseekable. Only use a blob when a two-byte request returns the whole MP4.
+  const localPreview = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  async function preparePreview(video) {
+    if (video.seekable.length && video.seekable.end(0) > 0) return;
+    const response = await fetch(video.src, {headers: {Range: "bytes=0-1"}});
+    if (response.status !== 200) return;
+    const movie = await response.blob();
+    const position = video.currentTime, resume = !video.paused;
+    video.src = URL.createObjectURL(movie);
+    if (position) video.currentTime = position;
+    if (resume) video.play().catch(() => video.focus());
+  }
+
+  document.querySelectorAll(".walkthrough").forEach(function (figure) {
+    const video = figure.querySelector("video");
+    const chapters = figure.querySelector(".chapters");
+    const buttons = Array.from(chapters.querySelectorAll("button"));
+    let preview;
+    function prepare() {
+      if (!preview) preview = preparePreview(video).catch(err => console.warn(err));
+      return preview;
+    }
+    if (localPreview && "IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(function ([entry]) {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        prepare();
+      }, {rootMargin: "600px 0px"});
+      observer.observe(figure);
+    }
+    function markChapter() {
+      const current = buttons.filter(b => Number(b.dataset.start) <= video.currentTime).pop();
+      buttons.forEach(function (b) {
+        if (b === current) b.setAttribute("aria-current", "step");
+        else b.removeAttribute("aria-current");
+      });
+    }
+    buttons.forEach(function (b) {
+      b.addEventListener("click", async function () {
+        if (localPreview) await prepare();
+        video.currentTime = Number(b.dataset.start);
+        video.play().catch(() => video.focus());
+      });
+    });
+    // A link such as #flow_dpok-dynamics opens the chapter paused, just past
+    // the short crossfade. The chapter buttons still play from the exact cue.
+    async function openChapterLink() {
+      const target = buttons.find(b => location.hash === "#" + b.id);
+      if (!target) return;
+      if (localPreview) await prepare();
+      if (location.hash !== "#" + target.id) return;
+      const seconds = Number(target.dataset.start);
+      video.pause();
+      video.currentTime = seconds ? seconds + 0.4 : 0;
+      figure.scrollIntoView({block: "center"});
+    }
+    window.addEventListener("load", openChapterLink, {once: true});
+    window.addEventListener("hashchange", openChapterLink);
+    video.addEventListener("seeked", markChapter);
+    video.addEventListener("timeupdate", markChapter);
+    video.addEventListener("play", function () {
+      document.querySelectorAll(".walkthrough video").forEach(v => {
+        if (v !== video && !v.paused) v.pause();
+      });
+    });
+    markChapter();
+    chapters.hidden = false;
+  });
+
+  // Pandoc encloses each expression in a math span with a two-character
+  // delimiter on either end. Render these spans only, leaving code intact.
+  document.addEventListener("DOMContentLoaded", function () {
+    const fallback = [];
+    document.querySelectorAll("span.math").forEach(function (node) {
+      const source = node.textContent;
+      const tex = source.trim().slice(2, -2);
+      try {
+        katex.render(tex, node, {displayMode: node.classList.contains("display")});
+      } catch (err) {
+        node.textContent = source;
+        fallback.push(node);
+      }
+    });
+    if (!fallback.length) return;
+    window.MathJax = { startup: { elements: fallback }, chtml: { scale: 0.98 } };
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js";
+    document.head.appendChild(script);
+  });
+
+  (function () {
+    var btn = document.querySelector(".back-to-top");
+    window.addEventListener("scroll", function () { btn.style.display = window.scrollY > 220 ? "block" : "none"; });
+    btn.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+  })();
+</script>
+
+</body>
+</html>

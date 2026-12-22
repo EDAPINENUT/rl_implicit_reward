@@ -1,0 +1,21 @@
+.venv/
+archive/
+demo/artifacts/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+.backups/
+.dynamics-backup-*/
+.walkthrough-backup-*/
+
+# Working material that is not part of the post
+main.tex
+main.pdf
+exp-plan.md
+deep-thinking.md
+check/prompts/
+check/reports/
+check/symbols/
+check/tools/
+check/README.md
+check/SUMMARY.md

@@ -46,6 +46,11 @@ def highlighting_css():
                                              "--metadata", "title=x"])
 
 
+# Figures are rendered at twice the width they are shown at, so that they stay sharp on a 2x screen. Those
+# wider than the column are scaled down to it by the stylesheet; these are shown narrower and say so.
+NARROW = {"toy_rollout": 660}
+
+
 def number(src):
     """Number the figures in order of appearance and resolve `@fig:name` references, a figure being labelled by
     the file name of its image without the extension. An unknown label stops the build."""
@@ -54,7 +59,8 @@ def number(src):
     def figure(m):
         key = Path(m.group(2)).stem
         labels[key] = n = len(labels) + 1
-        return f"![**Figure {n}.** {m.group(1)}]({m.group(2)})"
+        size = f"{{width={NARROW[key]}px}}" if key in NARROW else ""
+        return f"![**Figure {n}.** {m.group(1)}]({m.group(2)}){size}"
 
     src = re.sub(r"^!\[(.*?)\]\((materials/[^)\s]+)\)$", figure, src, flags=re.M)
 

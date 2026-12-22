@@ -739,6 +739,17 @@ EXTENT = (-4.0, 4.0, -3.5, 3.5)
 _GRID = None
 
 
+# The page lays its figures out in a column of COLUMN css pixels and scales anything wider down to it, so an
+# asset is sharp exactly when it carries DENSITY pixels per displayed pixel. Every figure below is rendered at
+# the dpi that reaches that density at its own displayed width, which is the column unless stated otherwise.
+COLUMN = 964
+DENSITY = 2
+
+
+def retina_dpi(width_in, css=COLUMN, floor=150):
+    return max(DENSITY * css / width_in, floor)
+
+
 def grab(fig):
     fig.canvas.draw()
     return np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()
@@ -773,9 +784,9 @@ def write(frames, name, fps=6, hold=8, gif=True, crf=18):
     print(f"[anim] {OUT / name}{'.gif / ' if gif else ''}.mp4 ({len(frames)} frames)", flush=True)
 
 
-def save(fig, name):
+def save(fig, name, css=COLUMN):
     OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / f"{name}.png", dpi=150, bbox_inches="tight")
+    fig.savefig(OUT / f"{name}.png", dpi=retina_dpi(fig.get_size_inches()[0], css), bbox_inches="tight")
     plt.close(fig)
     print(f"[fig] {OUT / name}.png", flush=True)
 
@@ -880,7 +891,7 @@ def fig_rollout(name="toy_rollout", K=16):
     _, path = ode_sample(base, torch.randn(1200, DIM), K, keep_path=True)
     ts = time_grid(K)
     frames = []
-    fig, ax = plt.subplots(figsize=(4.4, 4.0), layout="constrained", dpi=150)
+    fig, ax = plt.subplots(figsize=(4.4, 4.0), layout="constrained", dpi=retina_dpi(4.4, css=660))
     for k in range(K + 1):
         ax.clear()
         plane(ax)
@@ -921,7 +932,7 @@ def fig_refl(name="toy_refl"):
 def fig_refl_anim(name="toy_refl_samples"):
     _, s_sm = load_run("refl-smooth")
     _, s_st = load_run("refl-stair")
-    fig, axs = plt.subplots(1, 2, figsize=(8.2, 4.1), layout="constrained", dpi=150)
+    fig, axs = plt.subplots(1, 2, figsize=(8.2, 4.1), layout="constrained", dpi=retina_dpi(8.2))
     frames = []
     for f in range(len(s_sm)):
         for ax, s, kind, ttl in [(axs[0], s_sm, "smooth", "smooth reward: grad R moves the model"),
@@ -1079,7 +1090,7 @@ def fig_method_train(method, label, name=None, n_pts=420, run=None):
     data, c = data_ref(), COLORS[method]
     it = [h["it"] for h in hist]
     rew, kl = [h["reward"] for h in hist], [h["kl"] for h in hist]
-    fig, (axL, axR) = plt.subplots(1, 2, figsize=(9.4, 4.1), dpi=150, layout="constrained",
+    fig, (axL, axR) = plt.subplots(1, 2, figsize=(9.4, 4.1), dpi=retina_dpi(9.4), layout="constrained",
                                    gridspec_kw=dict(width_ratios=[1.0, 1.05]))
     axK = axR.twinx()
     frames = []
@@ -1126,7 +1137,7 @@ def fig_method_sample(method, label, name=None, n_pts=600, K=16, run=None):
     stair = Reward("stair")
     rew = [float(stair(path[k]).mean()) for k in range(K + 1)]          # the reward the states carry
     kl = [max(0.0, knn_kl(path[k], ref)) for k in range(K + 1)]         # how far they still are from the data
-    fig, (axL, axR) = plt.subplots(1, 2, figsize=(7.8, 3.4), dpi=150, layout="constrained",
+    fig, (axL, axR) = plt.subplots(1, 2, figsize=(7.8, 3.4), dpi=retina_dpi(7.8), layout="constrained",
                                    gridspec_kw=dict(width_ratios=[1.0, 1.05]))
     axK = axR.twinx()
     frames = []
@@ -1176,7 +1187,8 @@ def fig_sweep_train(kind="wgamma", name=None, every=2, n_pts=380):
     hist = {v: load_run(r)[0]["hist"] for v, (r, _) in zip(vals, runs)}
     snaps = {v: load_run(r)[1] for v, (r, _) in zip(vals, runs)}
     data, nsnap = data_ref(), min(len(s) for s in snaps.values())
-    fig, axs = plt.subplots(1, len(show) + 1, figsize=(3.5 * (len(show) + 1), 3.9), dpi=120, layout="constrained")
+    fig, axs = plt.subplots(1, len(show) + 1, figsize=(3.5 * (len(show) + 1), 3.9),
+                            dpi=retina_dpi(3.5 * (len(show) + 1)), layout="constrained")
     frames = []
     for f in range(0, nsnap, every):
         for ax, v in zip(axs, show):
